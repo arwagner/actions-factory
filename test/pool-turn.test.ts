@@ -176,3 +176,23 @@ describe("a turn in the pool mode", () => {
     expect(seen).toEqual(["/x/auth.json"]);
   });
 });
+
+describe("the credential check in the pool mode", () => {
+  it("lets a leased login reach an adapter that needs a credential, with an empty env", async () => {
+    const seen: Array<string | undefined> = [];
+    const adapter = { ...scripted([{ status: "ok" }], seen), credentials: ["OPENAI_API_KEY", "CODEX_ACCESS_TOKEN"] };
+    const io = job(adapter, fakePool(["a"]).pool);
+    await prepare(io);
+    await runTurn(io, 1);
+    expect(seen).toEqual(["/pool/a.json"]);
+    expect(state(io)).toMatchObject({ agentStatus: "ok" });
+  });
+
+  it("names the pool's reason when no login could be leased", async () => {
+    const adapter = { ...scripted([], []), credentials: ["OPENAI_API_KEY"] };
+    const io = job(adapter, fakePool([], "every login is busy").pool);
+    await prepare(io);
+    await runTurn(io, 1);
+    expect(state(io)).toMatchObject({ agentStatus: "failed", agentError: "no Codex login was available: every login is busy." });
+  });
+});

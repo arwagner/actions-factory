@@ -20307,14 +20307,14 @@ async function runTurn(io, turn) {
     saveState(io, { ...state, agentStatus: "failed", turnsRun: turn, agentError: `this factory release has no ${io.task.agent} adapter` });
     return;
   }
-  if (adapter.credentials.length > 0 && !adapter.credentials.some((name) => io.env[name])) {
-    const agentError2 = `the ${adapter.name} agent has no credential. Set the ${adapter.credentials.map((n2) => `\`${n2}\``).join(" or ")} secret.`;
+  if (io.pool && !io.pool.authFile() && io.pool.unavailable()) {
+    const agentError2 = `no Codex login was available: ${io.pool.unavailable()}.`;
     io.log(`::error::${agentError2}`);
     saveState(io, { ...state, agentStatus: "failed", turnsRun: turn, agentError: agentError2 });
     return;
   }
-  if (io.pool && !io.pool.authFile() && io.pool.unavailable()) {
-    const agentError2 = `no Codex login was available: ${io.pool.unavailable()}.`;
+  if (adapter.credentials.length > 0 && !io.pool?.authFile() && !adapter.credentials.some((name) => io.env[name])) {
+    const agentError2 = `the ${adapter.name} agent has no credential. Set the ${adapter.credentials.map((n2) => `\`${n2}\``).join(" or ")} secret.`;
     io.log(`::error::${agentError2}`);
     saveState(io, { ...state, agentStatus: "failed", turnsRun: turn, agentError: agentError2 });
     return;

@@ -124,16 +124,16 @@ export async function runTurn(io: AgentJobIO, turn: number): Promise<void> {
     saveState(io, { ...state, agentStatus: "failed", turnsRun: turn, agentError: `this factory release has no ${io.task.agent} adapter` });
     return;
   }
-  // §2: a run whose agent has no credential stops before the CLI starts, naming the secret it needs.
-  if (adapter.credentials.length > 0 && !adapter.credentials.some((name) => io.env[name])) {
-    const agentError = `the ${adapter.name} agent has no credential. Set the ${adapter.credentials.map((n) => `\`${n}\``).join(" or ")} secret.`;
+  // §6: in the pool mode (checked first, so its reason shows rather than the missing secret) a run that couldn't lease a login stops here, and the apply job parks the item with the reason.
+  if (io.pool && !io.pool.authFile() && io.pool.unavailable()) {
+    const agentError = `no Codex login was available: ${io.pool.unavailable()}.`;
     io.log(`::error::${agentError}`);
     saveState(io, { ...state, agentStatus: "failed", turnsRun: turn, agentError });
     return;
   }
-  // §6: in the pool mode a run that couldn't lease a login stops here, and the apply job parks the item with the reason.
-  if (io.pool && !io.pool.authFile() && io.pool.unavailable()) {
-    const agentError = `no Codex login was available: ${io.pool.unavailable()}.`;
+  // §2: a run whose agent has no credential (env secret or leased pool login) stops before the CLI starts, naming the secret it needs.
+  if (adapter.credentials.length > 0 && !io.pool?.authFile() && !adapter.credentials.some((name) => io.env[name])) {
+    const agentError = `the ${adapter.name} agent has no credential. Set the ${adapter.credentials.map((n) => `\`${n}\``).join(" or ")} secret.`;
     io.log(`::error::${agentError}`);
     saveState(io, { ...state, agentStatus: "failed", turnsRun: turn, agentError });
     return;
